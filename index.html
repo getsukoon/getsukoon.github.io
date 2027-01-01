@@ -10,13 +10,12 @@
 <meta name="theme-color" content="#f4f6e7">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
 <script>
-  // Langue : celle déjà choisie, sinon celle du navigateur en attendant la réponse (classe « asking »).
+  // Langue : celle déjà choisie avec le bouton FR / EN, sinon celle du navigateur.
   {
     const root = document.documentElement;
     let saved = null;
     try { saved = localStorage.getItem('sukoon-langue'); } catch {}
     root.lang = saved === 'fr' || saved === 'en' ? saved : /^fr/i.test(navigator.language) ? 'fr' : 'en';
-    if (saved !== root.lang && window.HTMLDialogElement) root.classList.add('asking');
     const first = document.createElement('link');
     Object.assign(first, { rel: 'preload', as: 'image', type: 'image/webp', href: root.lang === 'en' ? 'ecrans/en/accueil.webp' : 'ecrans/accueil.webp' });
     document.head.append(first);
@@ -62,17 +61,6 @@
   .lang button:hover { color: var(--ink); }
   .lang button[aria-pressed="true"] { background: var(--deep); color: var(--pale); }
 
-  .asking { overflow: hidden; }
-  .asking body > :not(#scene, .ask) { visibility: hidden; }
-  .ask { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; outline: none; background: none; color: var(--ink); padding: 24px var(--edge); overflow: auto; }
-  .ask[open] { display: grid; align-content: center; justify-items: center; text-align: center; animation: rise .9s cubic-bezier(.2, .8, .2, 1); }
-  .ask::backdrop { background: none; }
-  .ask h2 { font-size: clamp(28px, 9vw, 76px); line-height: 1.06; }
-  .ask h2 > * { display: block; }
-  .ask div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; margin-top: 36px; }
-  .ask .button { flex: 1 1 140px; max-width: 220px; font-size: 19px; padding: 20px 24px; background: var(--deep); color: var(--pale); }
-  .ask .button:hover { background: var(--ink); }
-
   .button {
     display: inline-flex;
     align-items: center;
@@ -101,7 +89,7 @@
   h1 { font-size: clamp(40px, 11.4vw, 96px); }
   h1 em { display: block; }
   .hero p { font-size: clamp(17px, 1.5vw, 20px); color: var(--soft); max-width: 33em; margin: 20px auto 24px; text-wrap: pretty; }
-  .live:not(.asking) .hero > :not(#hero-stage) { animation: rise .9s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .live .hero > :not(#hero-stage) { animation: rise .9s cubic-bezier(.2, .8, .2, 1) backwards; }
   .live .hero p { animation-delay: .08s; }
   .live .hero .button { animation-delay: .16s; }
   @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
@@ -226,14 +214,6 @@
   </div>
 </div>
 
-<dialog class="ask" id="ask" tabindex="-1" aria-labelledby="ask-title">
-  <h2 id="ask-title"><span lang="fr">Choisis ta langue</span> <em lang="en">Choose your language</em></h2>
-  <div>
-    <button class="button" type="button" data-lang="fr" lang="fr">Français</button>
-    <button class="button" type="button" data-lang="en" lang="en">English</button>
-  </div>
-</dialog>
-
 <header class="hero">
   <h1 data-t="titre">Laisse la musique, <em>petit à petit.</em></h1>
   <p data-t="intro">Sukoon est une app iPhone qui t’aide à arrêter la musique, à ton rythme. Elle arrive bientôt. Inscris-toi pour être parmi les premiers à l’essayer.</p>
@@ -352,7 +332,6 @@
     donnees: '<strong>What we keep, and why.</strong> Your email, your first name if you give it, and your answer to the question. Your email is only used to let you know when Sukoon is ready. Your answer helps us better understand the urge to listen. This information is kept in a private Google Sheets file, is never sold or shared, and is deleted once the waitlist is no longer needed. You can unsubscribe with the link at the bottom of every email, or ask for your data to be deleted at <a href="mailto:sukoonapp.contact@gmail.com">sukoonapp.contact@gmail.com</a>.'
   };
   const root = document.documentElement;
-  const ask = document.getElementById('ask');
   const summary = document.querySelector('meta[name="description"]');
   const FR = { onglet: document.title, resume: summary.content, envoi: 'Envoi…', echec: 'Ton inscription n’a pas pu être enregistrée. Réessaie dans un instant.' };
   for (const el of document.querySelectorAll('[data-t]')) FR[el.dataset.t] ??= el.innerHTML;
@@ -376,15 +355,8 @@
   for (const b of document.querySelectorAll('button[data-lang]')) {
     b.addEventListener('click', () => {
       try { localStorage.setItem('sukoon-langue', b.dataset.lang); } catch {}
-      if (ask.open) ask.close();
       speak(b.dataset.lang);
     });
-  }
-  // La question se pose à l'arrivée ; la fermer sans répondre garde la langue du navigateur.
-  if (root.classList.contains('asking')) {
-    ask.addEventListener('close', () => { root.classList.remove('asking'); dispatchEvent(new Event('sukoon:langue')); });
-    ask.showModal();
-    ask.focus();
   }
 
   // ---------- inscription

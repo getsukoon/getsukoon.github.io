@@ -393,8 +393,7 @@
   const copies = [...document.querySelectorAll('.copy')], card = $('inscription'), heroStage = $('hero-stage'), formStage = $('form-stage');
   let W = 1, H = 1, dpr = 1, wide = false, S = [], M = {};
   let top = scrollY, smooth = scrollY, px = 0, py = 0, mx = 0, my = 0, turn = -1, enter = 0, drawn = false;
-  const asking = () => root.classList.contains('asking');   // la question de langue : les couleurs seules, le téléphone attend
-  const far = asking() ? 1.15 : .5;
+  const far = .5;
 
   function rect(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, top: r.top }; }
   function measure() {
@@ -455,7 +454,7 @@
     }
     last = now;
     if (!calm) clock += dt;
-    if (ready && !asking()) enter = calm ? 1 : Math.min(1, enter + dt / 1.5);
+    if (ready) enter = calm ? 1 : Math.min(1, enter + dt / 1.5);
     top = scrollY;
     smooth = calm ? top : top + (smooth - top) * Math.exp(-dt * 10);
     if (Math.abs(smooth - top) < .2) smooth = top;
@@ -505,11 +504,11 @@
     gl.useProgram(paper.p); gl.bindVertexArray(full.vao);
     gl.uniform1i(paper.u.uField, 0); gl.uniform2f(paper.u.uRes, W, H); gl.uniform1f(paper.u.uDpr, dpr);
     gl.uniform4f(paper.u.uPh, X, H - Y - ph * .07, s * (204 * Math.abs(Math.cos(yaw * Math.PI / 180)) + 30), s * 431);
-    gl.uniform1f(paper.u.uRoll, roll * Math.PI / 180); gl.uniform1f(paper.u.uShade, asking() ? 0 : 1);
+    gl.uniform1f(paper.u.uRoll, roll * Math.PI / 180); gl.uniform1f(paper.u.uShade, 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // ---- le téléphone
-    if (asking() || Y < -ph || Y > H + ph) return;
+    if (Y < -ph || Y > H + ph) return;
     const D = Math.max(1300, H * 1.8), n = D * .3, f = D * 2, z0 = (f + n) / (f - n);
     const R = rotation(yaw, pitch, roll), T = [X - W / 2, H / 2 - Y, 0], U = solid.u;
     gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
