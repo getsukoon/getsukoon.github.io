@@ -263,13 +263,14 @@
   const fbo = gl.createFramebuffer();
 
   const NAMES = ['clair', 'sombre', 'accueil', 'bloque', 'barre', 'applis', 'pause', 'raison', 'attente', 'choix', 'niveaux', 'quiz', 'badges', 'stats', 'silence', 'lune'];
+  const TRANSLATED = ['accueil', 'bloque', 'pause', 'raison', 'attente', 'choix', 'quiz', 'badges', 'stats', 'silence'];
   const img = {};
   let loaded = 0, ready = false;
   const load = (name) => new Promise((done) => {
-    const i = new Image();
-    i.onload = () => { img[name] = i; loaded++; done(); };
+    const i = new Image(), lang = root.lang;
+    i.onload = () => { if (lang === root.lang) { img[name] = i; loaded++; } done(); };
     i.onerror = done;
-    i.src = 'ecrans/' + name + '.webp';
+    i.src = (lang === 'en' && TRANSLATED.includes(name) ? 'ecrans/en/' : 'ecrans/') + name + '.webp';
   });
   Promise.all(NAMES.slice(0, 6).map(load)).then(() => {
     if (img.applis) {
@@ -291,6 +292,8 @@
   const FONT = '-apple-system, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif', SERIF = 'ui-serif, "New York", Georgia, serif';
   const MINUTES = ['2h', '1h 30m', '1h 10m', '1h', '50m', '35m', '25m', '10m', '0m'];
   const PART = [1, .75, .6, .5, .4, .3, .2, .1, .02];
+  const english = () => root.lang === 'en';
+  const TITLES_EN = ['First Step', 'Seeker', 'Committed', 'Steadfast', 'Disciplined', 'Resilient', 'Almost There', 'Final Stretch', 'Music-Free'];
   const TITLES = ['Premier Pas', 'Chercheur', 'Engagé', 'Constant', 'Discipliné', 'Résilient', 'Presque Arrivé', 'Dernière Ligne', 'Libéré'];
 
   function type(text, x, y, font, color, alpha = 1) {
@@ -328,11 +331,11 @@
     5: { key: (g) => level(g), draw(g) {
       const n = level(g);
       put('niveaux');
-      type('Niveau ' + (n + 1), 195, 112, '600 17px ' + FONT, '#00343b', .7);
-      type(TITLES[n], 195, 148, '700 28px ' + SERIF, '#00343b');
+      type((english() ? 'Level ' : 'Niveau ') + (n + 1), 195, 112, '600 17px ' + FONT, '#00343b', .7);
+      type((english() ? TITLES_EN : TITLES)[n], 195, 148, '700 28px ' + SERIF, '#00343b');
       box(16, 184, 358, 560, 24, '#ffffff', .55);
       type(MINUTES[n], 195, 342, `${[800, 700, 700, 600, 600, 500, 400, 300, 200][n]} 100px ${FONT}`, '#00343b');
-      type('maximum par jour', 195, 380, '500 18px ' + FONT, '#00343b', .7);
+      type(english() ? 'maximum per day' : 'maximum par jour', 195, 380, '500 18px ' + FONT, '#00343b', .7);
       PART.forEach((p, i) => box(41 + 34.8 * i, 704 - 250 * p, 29, 250 * p, Math.min(9, 125 * p), '#00343b', i === n ? 1 : .15));
     } },
     6: { key: () => 0, draw() { put('quiz'); } },
@@ -346,7 +349,7 @@
   function screen(g) {
     const j = clamp(Math.floor(g - .41), 0, 9), q = j >= 1 ? ease(span(g, j + .41, j + .59)) : 1;
     const to = Math.max(1, j + 1), from = to - 1;
-    const key = [to, q.toFixed(3), VIEWS[to].key(g), q < 1 ? VIEWS[from].key(g) : '', loaded].join('|');
+    const key = [root.lang, to, q.toFixed(3), VIEWS[to].key(g), q < 1 ? VIEWS[from].key(g) : '', loaded].join('|');
     if (key === shown) return;
     shown = key;
     c.setTransform(K, 0, 0, K, 0, 0);
@@ -390,6 +393,8 @@
   const copies = [...document.querySelectorAll('.copy')], card = $('inscription'), heroStage = $('hero-stage'), formStage = $('form-stage');
   let W = 1, H = 1, dpr = 1, wide = false, S = [], M = {};
   let top = scrollY, smooth = scrollY, px = 0, py = 0, mx = 0, my = 0, turn = -1, enter = 0, drawn = false;
+  const asking = () => root.classList.contains('asking');   // la question de langue : les couleurs seules, le téléphone attend
+  const far = asking() ? 1.15 : .5;
 
   function rect(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, top: r.top }; }
   function measure() {
@@ -450,7 +455,7 @@
     }
     last = now;
     if (!calm) clock += dt;
-    if (ready) enter = calm ? 1 : Math.min(1, enter + dt / 1.5);
+    if (ready && !asking()) enter = calm ? 1 : Math.min(1, enter + dt / 1.5);
     top = scrollY;
     smooth = calm ? top : top + (smooth - top) * Math.exp(-dt * 10);
     if (Math.abs(smooth - top) < .2) smooth = top;
@@ -472,7 +477,7 @@
     yaw += bob * (2.6 * Math.sin(clock * .62) + px * 9);
     const pitch = v[1] + bob * (1.8 * Math.sin(clock * .47 + 1) + py * 6), roll = v[2] + bob * .8 * Math.sin(clock * .39 + 2);
     const ph = mix(p.h, q.h, k), s = ph / 880, late0 = Math.pow(1 - enter, 4);   // l'arrivée : il monte en tournant
-    const X = mix(p.x, q.x, k), Y = mix(p.y, q.y, k) + bob * 5 * Math.sin(clock * .8) + late0 * ph * .5;
+    const X = mix(p.x, q.x, k), Y = mix(p.y, q.y, k) + bob * 5 * Math.sin(clock * .8) + late0 * ph * far;
     yaw -= late0 * 70;
 
     texts(g);
@@ -480,7 +485,7 @@
 
     // ---- le champ de couleur, en petite taille
     const m = i === 9 ? k : 0, fx = mix(X, M.card.x, wide ? m * .4 : m);
-    const fy = mix(Y - (i === 0 ? (1 - k) * ph * .2 : 0), wide ? Y : M.card.top + 30 - smooth, m);
+    const fy = mix(Y - (far > 1 ? late0 * ph * far : 0) - (i === 0 ? (1 - k) * ph * .2 : 0), wide ? Y : M.card.top + 30 - smooth, m);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     if (calm || frame % 2 === 0 || !drawn) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, fw(), fh());
@@ -500,11 +505,11 @@
     gl.useProgram(paper.p); gl.bindVertexArray(full.vao);
     gl.uniform1i(paper.u.uField, 0); gl.uniform2f(paper.u.uRes, W, H); gl.uniform1f(paper.u.uDpr, dpr);
     gl.uniform4f(paper.u.uPh, X, H - Y - ph * .07, s * (204 * Math.abs(Math.cos(yaw * Math.PI / 180)) + 30), s * 431);
-    gl.uniform1f(paper.u.uRoll, roll * Math.PI / 180); gl.uniform1f(paper.u.uShade, 1);
+    gl.uniform1f(paper.u.uRoll, roll * Math.PI / 180); gl.uniform1f(paper.u.uShade, asking() ? 0 : 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // ---- le téléphone
-    if (Y < -ph || Y > H + ph) return;
+    if (asking() || Y < -ph || Y > H + ph) return;
     const D = Math.max(1300, H * 1.8), n = D * .3, f = D * 2, z0 = (f + n) / (f - n);
     const R = rotation(yaw, pitch, roll), T = [X - W / 2, H / 2 - Y, 0], U = solid.u;
     gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -585,6 +590,11 @@
   addEventListener('scroll', wake, { passive: true });
   if (matchMedia('(hover: hover)').matches && !calm) addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
   addEventListener('sukoon:inscrit', () => { turn = calm ? -1 : clock; setTimeout(() => { measure(); wake(); }, 30); });
+  let spoken = root.lang;
+  addEventListener('sukoon:langue', () => {
+    if (spoken !== root.lang) { spoken = root.lang; Promise.all(TRANSLATED.map(load)).then(wake); }
+    measure(); wake();
+  });
   canvas.addEventListener('webglcontextlost', () => { ready = false; root.classList.remove('live', 'ready'); });
   wake();
 })();

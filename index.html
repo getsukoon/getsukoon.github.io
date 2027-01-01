@@ -9,7 +9,19 @@
 <meta property="og:description" content="Sukoon est une app iPhone qui t’aide à arrêter la musique, à ton rythme. Elle arrive bientôt.">
 <meta name="theme-color" content="#f4f6e7">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
-<link rel="preload" as="image" href="ecrans/accueil.webp" type="image/webp">
+<script>
+  // Langue : celle déjà choisie, sinon celle du navigateur en attendant la réponse (classe « asking »).
+  {
+    const root = document.documentElement;
+    let saved = null;
+    try { saved = localStorage.getItem('sukoon-langue'); } catch {}
+    root.lang = saved === 'fr' || saved === 'en' ? saved : /^fr/i.test(navigator.language) ? 'fr' : 'en';
+    if (saved !== root.lang && window.HTMLDialogElement) root.classList.add('asking');
+    const first = document.createElement('link');
+    Object.assign(first, { rel: 'preload', as: 'image', type: 'image/webp', href: root.lang === 'en' ? 'ecrans/en/accueil.webp' : 'ecrans/accueil.webp' });
+    document.head.append(first);
+  }
+</script>
 <style>
   :root {
     --paper: #f4f6e7;
@@ -44,6 +56,23 @@
   .name { font-size: 20px; font-weight: 600; letter-spacing: -.03em; }
   .top .button { display: none; }
 
+  /* ---------- langue */
+  .lang { position: fixed; top: 12px; right: calc(var(--edge) - 6px); display: flex; padding: 3px; border-radius: 999px; background: rgba(251, 252, 244, .92); box-shadow: 0 6px 20px -8px rgba(0, 31, 36, .4); }
+  .lang button { min-width: 44px; height: 38px; border: 0; border-radius: 999px; background: none; color: var(--soft); font: 600 14px/1 var(--sans); cursor: pointer; transition: background .2s, color .2s; }
+  .lang button:hover { color: var(--ink); }
+  .lang button[aria-pressed="true"] { background: var(--deep); color: var(--pale); }
+
+  .asking { overflow: hidden; }
+  .asking body > :not(#scene, .ask) { visibility: hidden; }
+  .ask { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; outline: none; background: none; color: var(--ink); padding: 24px var(--edge); overflow: auto; }
+  .ask[open] { display: grid; align-content: center; justify-items: center; text-align: center; animation: rise .9s cubic-bezier(.2, .8, .2, 1); }
+  .ask::backdrop { background: none; }
+  .ask h2 { font-size: clamp(28px, 9vw, 76px); line-height: 1.06; }
+  .ask h2 > * { display: block; }
+  .ask div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; margin-top: 36px; }
+  .ask .button { flex: 1 1 140px; max-width: 220px; font-size: 19px; padding: 20px 24px; background: var(--deep); color: var(--pale); }
+  .ask .button:hover { background: var(--ink); }
+
   .button {
     display: inline-flex;
     align-items: center;
@@ -72,7 +101,7 @@
   h1 { font-size: clamp(40px, 11.4vw, 96px); }
   h1 em { display: block; }
   .hero p { font-size: clamp(17px, 1.5vw, 20px); color: var(--soft); max-width: 33em; margin: 20px auto 24px; text-wrap: pretty; }
-  .live .hero > :not(#hero-stage) { animation: rise .9s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .live:not(.asking) .hero > :not(#hero-stage) { animation: rise .9s cubic-bezier(.2, .8, .2, 1) backwards; }
   .live .hero p { animation-delay: .08s; }
   .live .hero .button { animation-delay: .16s; }
   @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
@@ -155,6 +184,8 @@
   /* ---------- grand écran */
   @media (min-width: 900px) {
     .top { position: fixed; padding-top: 24px; }
+    .side { display: flex; align-items: center; gap: 14px; }
+    .lang { position: static; }
     .top .button { display: inline-flex; font-size: 15px; padding: 12px 20px; transition: opacity .3s, background .2s; }
     .at-form .top .button { opacity: 0; pointer-events: none; }
     .hero { padding-top: 96px; }
@@ -186,13 +217,27 @@
 
 <div class="top">
   <span class="name">Sukoon</span>
-  <a class="button" href="#inscription">Rejoindre la liste d’attente</a>
+  <div class="side">
+    <a class="button" href="#inscription" data-t="rejoindre">Rejoindre la liste d’attente</a>
+    <div class="lang" role="group" aria-label="Langue / Language">
+      <button type="button" data-lang="fr" lang="fr" aria-label="Français">FR</button>
+      <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+    </div>
+  </div>
 </div>
 
+<dialog class="ask" id="ask" tabindex="-1" aria-labelledby="ask-title">
+  <h2 id="ask-title"><span lang="fr">Choisis ta langue</span> <em lang="en">Choose your language</em></h2>
+  <div>
+    <button class="button" type="button" data-lang="fr" lang="fr">Français</button>
+    <button class="button" type="button" data-lang="en" lang="en">English</button>
+  </div>
+</dialog>
+
 <header class="hero">
-  <h1>Laisse la musique, <em>petit à petit.</em></h1>
-  <p>Sukoon est une app iPhone qui t’aide à arrêter la musique, à ton rythme. Elle arrive bientôt. Inscris-toi pour être parmi les premiers à l’essayer.</p>
-  <a class="button" href="#inscription">Rejoindre la liste d’attente
+  <h1 data-t="titre">Laisse la musique, <em>petit à petit.</em></h1>
+  <p data-t="intro">Sukoon est une app iPhone qui t’aide à arrêter la musique, à ton rythme. Elle arrive bientôt. Inscris-toi pour être parmi les premiers à l’essayer.</p>
+  <a class="button" href="#inscription"><span data-t="rejoindre">Rejoindre la liste d’attente</span>
     <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h14M10.5 3.5 16 9l-5.5 5.5"/></svg></a>
   <div id="hero-stage" aria-hidden="true"><img class="flat" src="ecrans/choix.webp" alt="" width="780" height="1688" loading="lazy" style="height:auto"></div>
 </header>
@@ -202,13 +247,13 @@
     <div class="pin">
       <div class="stage" id="tour-stage" aria-hidden="true"></div>
       <div class="copy">
-        <h2 class="kicker">Comment <em>ça marche</em></h2>
+        <h2 class="kicker" data-t="comment">Comment <em>ça marche</em></h2>
         <ol>
-          <li>Tu choisis tes applis de musique, et Sukoon les bloque avec Temps d’écran.</li>
-          <li>Une envie d’écouter&nbsp;? Sukoon te demande pourquoi&nbsp;: ennui, stress, habitude ou sport.</li>
-          <li>Ensuite, une pause de quelques minutes, avec des idées si tu veux&nbsp;: Coran, podcast, respirer, marcher.</li>
-          <li>Après la pause, c’est toi qui choisis. «&nbsp;Je m’en passe&nbsp;» te fait gagner de l’XP, et tu peux aussi écouter 10&nbsp;minutes.</li>
-          <li>Ton temps d’écoute maximum baisse à chaque niveau, jusqu’à zéro.</li>
+          <li data-t="etape1">Tu choisis tes applis de musique, et Sukoon les bloque avec Temps d’écran.</li>
+          <li data-t="etape2">Une envie d’écouter&nbsp;? Sukoon te demande pourquoi&nbsp;: ennui, stress, habitude ou sport.</li>
+          <li data-t="etape3">Ensuite, une pause de quelques minutes, avec des idées si tu veux&nbsp;: Coran, podcast, respirer, marcher.</li>
+          <li data-t="etape4">Après la pause, c’est toi qui choisis. «&nbsp;Je m’en passe&nbsp;» te fait gagner de l’XP, et tu peux aussi écouter 10&nbsp;minutes.</li>
+          <li data-t="etape5">Ton temps d’écoute maximum baisse à chaque niveau, jusqu’à zéro.</li>
         </ol>
       </div>
     </div>
@@ -218,7 +263,7 @@
     <div class="pin">
       <div class="stage" id="plus-stage" aria-hidden="true"></div>
       <div class="copy">
-        <p class="extras"><strong>Ce qui t’accompagne&nbsp;:</strong> <span>un quiz du jour pour apprendre,</span> <span>des badges,</span> <span>ta série de jours,</span> <span>et une bibliothèque de Coran, conférences et nasheeds.</span></p>
+        <p class="extras"><strong data-t="avec">Ce qui t’accompagne&nbsp;:</strong> <span data-t="avec1">un quiz du jour pour apprendre,</span> <span data-t="avec2">des badges,</span> <span data-t="avec3">ta série de jours,</span> <span data-t="avec4">et une bibliothèque de Coran, conférences et nasheeds.</span></p>
       </div>
     </div>
   </section>
@@ -226,36 +271,36 @@
   <section class="join">
     <div id="form-stage" aria-hidden="true"></div>
     <div class="column">
-      <div class="card" id="inscription" role="region" aria-label="Inscription à la liste d’attente">
+      <div class="card" id="inscription" role="region" aria-labelledby="submit">
         <form id="form" novalidate>
           <div class="field">
-            <label for="courriel">Ton courriel</label>
+            <label for="courriel" data-t="courriel">Ton courriel</label>
             <input type="email" id="courriel" name="courriel" required maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="courriel-error">
-            <p class="error" id="courriel-error" hidden>Écris une adresse courriel valide.</p>
+            <p class="error" id="courriel-error" data-t="courrielErreur" hidden>Écris une adresse courriel valide.</p>
           </div>
 
           <div class="field">
-            <label for="prenom">Ton prénom (facultatif)</label>
+            <label for="prenom" data-t="prenom">Ton prénom (facultatif)</label>
             <input type="text" id="prenom" name="prenom" maxlength="60" autocomplete="given-name">
           </div>
 
           <fieldset class="field">
-            <legend>Qu’est-ce qui te donne le plus envie d’écouter de la musique&nbsp;?</legend>
+            <legend data-t="question">Qu’est-ce qui te donne le plus envie d’écouter de la musique&nbsp;?</legend>
             <div class="choices">
-              <label><input type="radio" name="reponse" value="Ennui"><span>Ennui</span></label>
+              <label><input type="radio" name="reponse" value="Ennui"><span data-t="rEnnui">Ennui</span></label>
               <label><input type="radio" name="reponse" value="Stress"><span>Stress</span></label>
-              <label><input type="radio" name="reponse" value="Habitude"><span>Habitude</span></label>
-              <label><input type="radio" name="reponse" value="Sport"><span>Sport</span></label>
-              <label><input type="radio" name="reponse" value="Autre"><span>Autre</span></label>
+              <label><input type="radio" name="reponse" value="Habitude"><span data-t="rHabitude">Habitude</span></label>
+              <label><input type="radio" name="reponse" value="Sport"><span data-t="rSport">Sport</span></label>
+              <label><input type="radio" name="reponse" value="Autre"><span data-t="rAutre">Autre</span></label>
             </div>
           </fieldset>
 
           <div class="field">
             <label class="consent">
               <input type="checkbox" id="consentement" name="consentement" value="oui" required aria-describedby="consentement-error">
-              <span>J’accepte de recevoir des courriels de Sukoon au sujet de la sortie de l’app. Je peux me désabonner à tout moment.</span>
+              <span data-t="accord">J’accepte de recevoir des courriels de Sukoon au sujet de la sortie de l’app. Je peux me désabonner à tout moment.</span>
             </label>
-            <p class="error" id="consentement-error" hidden>Coche cette case pour t’inscrire.</p>
+            <p class="error" id="consentement-error" data-t="accordErreur" hidden>Coche cette case pour t’inscrire.</p>
           </div>
 
           <!-- Piège à robots : invisible pour les visiteurs, doit rester vide. -->
@@ -263,26 +308,92 @@
             <label>Ne pas remplir <input type="text" name="site_web" tabindex="-1" autocomplete="off"></label>
           </div>
 
-          <button class="button" type="submit" id="submit">Rejoindre la liste d’attente</button>
+          <button class="button" type="submit" id="submit" data-t="rejoindre">Rejoindre la liste d’attente</button>
           <p class="error" id="form-error" role="alert" hidden></p>
-          <noscript><p class="error">Active JavaScript pour t’inscrire.</p></noscript>
+          <noscript><p class="error">Active JavaScript pour t’inscrire. <span lang="en">Turn on JavaScript to sign up.</span></p></noscript>
         </form>
-        <p class="done" id="done" tabindex="-1" hidden>C’est noté. Tu recevras un courriel dès que Sukoon sera prêt.</p>
+        <p class="done" id="done" tabindex="-1" data-t="merci" hidden>C’est noté. Tu recevras un courriel dès que Sukoon sera prêt.</p>
       </div>
 
-      <p class="privacy"><strong>Ce qu’on garde, et pourquoi.</strong> Ton courriel, ton prénom si tu le donnes, et ta réponse à la question. Ton courriel sert seulement à te prévenir quand Sukoon sera prêt. Ta réponse aide à mieux comprendre l’envie d’écouter. Ces informations sont gardées dans une feuille Google Sheets privée, ne sont jamais vendues ni partagées, et sont supprimées quand la liste d’attente ne sert plus. Tu peux te désabonner avec le lien en bas de chaque courriel, ou demander la suppression de tes données à <a href="mailto:sukoonapp.contact@gmail.com">sukoonapp.contact@gmail.com</a>.</p>
+      <p class="privacy" data-t="donnees"><strong>Ce qu’on garde, et pourquoi.</strong> Ton courriel, ton prénom si tu le donnes, et ta réponse à la question. Ton courriel sert seulement à te prévenir quand Sukoon sera prêt. Ta réponse aide à mieux comprendre l’envie d’écouter. Ces informations sont gardées dans une feuille Google Sheets privée, ne sont jamais vendues ni partagées, et sont supprimées quand la liste d’attente ne sert plus. Tu peux te désabonner avec le lien en bas de chaque courriel, ou demander la suppression de tes données à <a href="mailto:sukoonapp.contact@gmail.com">sukoonapp.contact@gmail.com</a>.</p>
     </div>
   </section>
 </main>
 
 <script>
+  // ---------- langue : le français est dans la page, l'anglais ici
+  const EN = {
+    onglet: 'Sukoon — Join the waitlist',
+    resume: 'Sukoon is an iPhone app that helps you quit music at your own pace. Coming soon.',
+    rejoindre: 'Join the waitlist',
+    titre: 'Quit music, <em>step by step.</em>',
+    intro: 'Sukoon is an iPhone app that helps you quit music at your own pace. It’s coming soon. Sign up to be among the first to try it.',
+    comment: 'How it <em>works</em>',
+    etape1: 'You choose your music apps, and Sukoon blocks them with Screen Time.',
+    etape2: 'Feel like listening? Sukoon asks you why: boredom, stress, habit or workout.',
+    etape3: 'Then a pause of a few minutes, with ideas if you want them: Quran, podcast, breathe, walk.',
+    etape4: 'After the pause, it’s your choice. “I’ll skip it” earns you XP, and you can also listen for 10&nbsp;minutes.',
+    etape5: 'Your maximum listening time goes down at every level, all the way to zero.',
+    avec: 'Along the way:',
+    avec1: 'a daily quiz to learn,',
+    avec2: 'badges,',
+    avec3: 'your day streak,',
+    avec4: 'and a library of Quran, lectures and nasheeds.',
+    courriel: 'Your email',
+    courrielErreur: 'Enter a valid email address.',
+    prenom: 'Your first name (optional)',
+    question: 'What makes you want to listen to music the most?',
+    rEnnui: 'Boredom', rHabitude: 'Habit', rSport: 'Workout', rAutre: 'Other',
+    accord: 'I agree to receive emails from Sukoon about the app’s release. I can unsubscribe at any time.',
+    accordErreur: 'Check this box to sign up.',
+    envoi: 'Sending…',
+    echec: 'We couldn’t save your sign-up. Try again in a moment.',
+    merci: 'You’re on the list. You’ll get an email as soon as Sukoon is ready.',
+    donnees: '<strong>What we keep, and why.</strong> Your email, your first name if you give it, and your answer to the question. Your email is only used to let you know when Sukoon is ready. Your answer helps us better understand the urge to listen. This information is kept in a private Google Sheets file, is never sold or shared, and is deleted once the waitlist is no longer needed. You can unsubscribe with the link at the bottom of every email, or ask for your data to be deleted at <a href="mailto:sukoonapp.contact@gmail.com">sukoonapp.contact@gmail.com</a>.'
+  };
+  const root = document.documentElement;
+  const ask = document.getElementById('ask');
+  const summary = document.querySelector('meta[name="description"]');
+  const FR = { onglet: document.title, resume: summary.content, envoi: 'Envoi…', echec: 'Ton inscription n’a pas pu être enregistrée. Réessaie dans un instant.' };
+  for (const el of document.querySelectorAll('[data-t]')) FR[el.dataset.t] ??= el.innerHTML;
+
+  function write(el, key) {
+    el.dataset.t = key;
+    el.innerHTML = (root.lang === 'en' ? EN : FR)[key];
+  }
+  function speak(lang) {
+    root.lang = lang;
+    for (const el of document.querySelectorAll('[data-t]')) write(el, el.dataset.t);
+    const words = lang === 'en' ? EN : FR;
+    document.title = words.onglet;
+    summary.content = words.resume;
+    document.querySelector('.flat').src = lang === 'en' ? 'ecrans/en/choix.webp' : 'ecrans/choix.webp';
+    for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    dispatchEvent(new Event('sukoon:langue'));
+  }
+  speak(root.lang);
+
+  for (const b of document.querySelectorAll('button[data-lang]')) {
+    b.addEventListener('click', () => {
+      try { localStorage.setItem('sukoon-langue', b.dataset.lang); } catch {}
+      if (ask.open) ask.close();
+      speak(b.dataset.lang);
+    });
+  }
+  // La question se pose à l'arrivée ; la fermer sans répondre garde la langue du navigateur.
+  if (root.classList.contains('asking')) {
+    ask.addEventListener('close', () => { root.classList.remove('asking'); dispatchEvent(new Event('sukoon:langue')); });
+    ask.showModal();
+    ask.focus();
+  }
+
+  // ---------- inscription
   // Adresse de l'application web Google Apps Script (se termine par /exec).
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwmSxgkkjpa8_lG7gqlTBT85GO7GfrAOZ4A5w9l127LKDKz7yLSKoN74NHZ6i-DVk-l/exec';
 
   const form = document.getElementById('form');
   const button = document.getElementById('submit');
   const formError = document.getElementById('form-error');
-  const buttonText = button.textContent;
 
   function check(input, valid) {
     input.setAttribute('aria-invalid', String(!valid));
@@ -311,7 +422,7 @@
     if (!okConsent) return form.consentement.focus();
 
     button.disabled = true;
-    button.textContent = 'Envoi…';
+    write(button, 'envoi');
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 25000);
     try {
@@ -331,12 +442,12 @@
       dispatchEvent(new Event('sukoon:inscrit'));
     } catch (error) {
       console.error(error);
-      formError.textContent = 'Ton inscription n’a pas pu être enregistrée. Réessaie dans un instant.';
+      write(formError, 'echec');
       formError.hidden = false;
     } finally {
       clearTimeout(timer);
       button.disabled = false;
-      button.textContent = buttonText;
+      write(button, 'rejoindre');
     }
   });
 </script>
